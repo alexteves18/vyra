@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Vyra icon</title>
+  <defs><linearGradient id="vg" gradientUnits="userSpaceOnUse" x1="120" y1="136" x2="392" y2="376"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#A895FF"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="#0B0F1A"/>
+  <g transform="translate(512 512) scale(1.75) translate(-256 -256)">
+  <path d="M120 136 L256 376 L392 136" fill="none" stroke="url(#vg)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M234 180 L234 242 L284 211 Z" fill="#F5F7FF" stroke="#F5F7FF" stroke-width="12" stroke-linejoin="round"/>
+  </g>
+</svg>
