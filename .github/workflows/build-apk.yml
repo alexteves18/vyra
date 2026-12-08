@@ -1,0 +1,41 @@
+name: Compilar APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Aceitar licenças do Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Compilar telemóvel e TV
+        run: gradle :app-mobile:assembleDebug :app-tv:assembleDebug --stacktrace
+      - name: Preparar ficheiros
+        run: |
+          mkdir -p dist
+          cp app-mobile/build/outputs/apk/debug/app-mobile-debug.apk dist/Vyra-telemovel.apk
+          cp app-tv/build/outputs/apk/debug/app-tv-debug.apk dist/Vyra-tv.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vyra-APKs
+          path: dist/*.apk
+      - name: Publicar em Releases
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Vyra build ${{ github.run_number }}
+          prerelease: true
+          files: dist/*.apk
