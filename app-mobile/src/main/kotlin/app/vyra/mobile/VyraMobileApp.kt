@@ -16,12 +16,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.vyra.core.data.model.AccountInfo
 import app.vyra.core.ui.components.PlaceholderScreen
 import app.vyra.core.ui.navigation.VyraDestination
 import app.vyra.core.ui.theme.VyraPalette
+import app.vyra.feature.auth.AccountScreen
 
 @Composable
-fun VyraMobileApp() {
+fun VyraMobileApp(account: AccountInfo?, onLogout: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -62,7 +64,7 @@ fun VyraMobileApp() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(VyraDestination.Inicio.route) {
-                PlaceholderScreen("Vyra", "Versão inicial 0.1.0. O leitor chega nos próximos passos.")
+                PlaceholderScreen("Vyra", "Sessão iniciada. As categorias e os canais chegam na próxima etapa.")
             }
             composable(VyraDestination.Canais.route) {
                 PlaceholderScreen("Canais", "Aqui vão aparecer as categorias e os canais.")
@@ -74,7 +76,7 @@ fun VyraMobileApp() {
                 PlaceholderScreen("Favoritos", "Os teus canais favoritos.")
             }
             composable(VyraDestination.Definicoes.route) {
-                PlaceholderScreen("Definições", "Conta, lista e preferências.")
+                AccountScreen(account = account, onLogout = onLogout)
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.vyra.core.ui.theme.FormFactor
 import app.vyra.core.ui.theme.VyraTheme
+import app.vyra.feature.auth.AuthGate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,7 +20,9 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             VyraTheme(formFactor = FormFactor.Mobile) {
-                VyraMobileApp()
+                AuthGate { account, onLogout ->
+                    VyraMobileApp(account = account, onLogout = onLogout)
+                }
             }
         }
     }

@@ -17,5 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "Vyra"
 
 include(":core-ui")
+include(":core-data")
+include(":feature-auth")
 include(":app-mobile")
 include(":app-tv")

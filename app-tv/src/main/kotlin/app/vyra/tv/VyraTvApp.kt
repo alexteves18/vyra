@@ -34,19 +34,21 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.vyra.core.data.model.AccountInfo
 import app.vyra.core.ui.components.VyraFocusCard
 import app.vyra.core.ui.components.VyraSymbol
 import app.vyra.core.ui.components.vyraFocusEffect
 import app.vyra.core.ui.navigation.VyraDestination
 import app.vyra.core.ui.theme.VyraPalette
 import app.vyra.core.ui.theme.VyraTheme
+import app.vyra.feature.auth.AccountScreen
 
 /**
  * Estrutura base da TV: menu à esquerda + conteúdo à direita.
  * O comando navega com as setas; OK seleciona. O foco inicial fica no menu.
  */
 @Composable
-fun VyraTvApp() {
+fun VyraTvApp(account: AccountInfo?, onLogout: () -> Unit) {
     var selected by remember { mutableStateOf(VyraDestination.Inicio) }
     val firstItemFocus = remember { FocusRequester() }
 
@@ -75,7 +77,7 @@ fun VyraTvApp() {
                     bottom = VyraTheme.dimens.screenMargin,
                 ),
         ) {
-            TvContent(selected)
+            TvContent(selected, account, onLogout)
         }
     }
 }
@@ -153,7 +155,11 @@ private fun TvMenuItem(
 }
 
 @Composable
-private fun TvContent(destination: VyraDestination) {
+private fun TvContent(destination: VyraDestination, account: AccountInfo?, onLogout: () -> Unit) {
+    if (destination == VyraDestination.Definicoes) {
+        AccountScreen(account = account, onLogout = onLogout)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Text(
             text = destination.label,

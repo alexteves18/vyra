@@ -12,8 +12,8 @@ android {
         applicationId = "app.vyra.mobile"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // Chave fixa de teste: permite atualizar a app sem a desinstalar.
@@ -44,6 +44,7 @@ android {
 
 dependencies {
     implementation(project(":core-ui"))
+    implementation(project(":feature-auth"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
