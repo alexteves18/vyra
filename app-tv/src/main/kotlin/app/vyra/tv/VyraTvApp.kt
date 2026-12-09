@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,14 +32,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.vyra.core.data.model.AccountInfo
-import app.vyra.core.ui.components.VyraFocusCard
+import app.vyra.core.ui.components.PlaceholderScreen
 import app.vyra.core.ui.components.VyraSymbol
 import app.vyra.core.ui.components.vyraFocusEffect
 import app.vyra.core.ui.navigation.VyraDestination
 import app.vyra.core.ui.theme.VyraPalette
 import app.vyra.core.ui.theme.VyraTheme
 import app.vyra.feature.auth.AccountScreen
+import app.vyra.feature.live.ChannelsTvScreen
+import app.vyra.feature.live.FavoritesScreen
+import app.vyra.feature.live.LiveViewModel
+import app.vyra.feature.live.SearchScreen
 
 /**
  * Estrutura base da TV: menu à esquerda + conteúdo à direita.
@@ -51,6 +54,14 @@ import app.vyra.feature.auth.AccountScreen
 fun VyraTvApp(account: AccountInfo?, onLogout: () -> Unit) {
     var selected by remember { mutableStateOf(VyraDestination.Inicio) }
     val firstItemFocus = remember { FocusRequester() }
+
+    // Partilhado entre todas as secções (carrega os canais uma só vez)
+    val liveViewModel: LiveViewModel = viewModel()
+    LaunchedEffect(Unit) { liveViewModel.ensureLoaded() }
+    val logout: () -> Unit = {
+        liveViewModel.reset()
+        onLogout()
+    }
 
     LaunchedEffect(Unit) {
         runCatching { firstItemFocus.requestFocus() }
@@ -77,7 +88,7 @@ fun VyraTvApp(account: AccountInfo?, onLogout: () -> Unit) {
                     bottom = VyraTheme.dimens.screenMargin,
                 ),
         ) {
-            TvContent(selected, account, onLogout)
+            TvContent(selected, account, logout, liveViewModel)
         }
     }
 }
@@ -155,41 +166,18 @@ private fun TvMenuItem(
 }
 
 @Composable
-private fun TvContent(destination: VyraDestination, account: AccountInfo?, onLogout: () -> Unit) {
-    if (destination == VyraDestination.Definicoes) {
-        AccountScreen(account = account, onLogout = onLogout)
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text(
-            text = destination.label,
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = "Estrutura inicial. Usa as setas do comando para testar o foco.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = VyraTheme.colors.textSecondary,
-        )
-        // Linha de cartões de teste: valida navegação por comando e foco
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(VyraTheme.dimens.gutter),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
-        ) {
-            items((1..10).toList()) { number ->
-                VyraFocusCard(
-                    onClick = {},
-                    modifier = Modifier.size(width = 200.dp, height = 120.dp),
-                ) {
-                    Text(
-                        text = "Item $number",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .align(Alignment.Center),
-                    )
-                }
-            }
-        }
+private fun TvContent(
+    destination: VyraDestination,
+    account: AccountInfo?,
+    onLogout: () -> Unit,
+    liveViewModel: LiveViewModel,
+) {
+    when (destination) {
+        VyraDestination.Inicio ->
+            PlaceholderScreen("Vyra", "Sessão iniciada. Escolhe Canais para começar.")
+        VyraDestination.Canais -> ChannelsTvScreen(liveViewModel)
+        VyraDestination.Pesquisa -> SearchScreen(liveViewModel)
+        VyraDestination.Favoritos -> FavoritesScreen(liveViewModel)
+        VyraDestination.Definicoes -> AccountScreen(account = account, onLogout = onLogout)
     }
 }

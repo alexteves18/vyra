@@ -9,6 +9,7 @@ import app.vyra.core.data.xtream.ServerUrl
 import app.vyra.core.data.xtream.XtreamApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Junta a API e o armazenamento seguro. A interface só fala com esta classe. */
 class AuthRepository(
@@ -16,6 +17,8 @@ class AuthRepository(
     private val api: XtreamApi = XtreamApi(),
     private val store: SecureCredentialStore = SecureCredentialStore(context),
 ) {
+
+    private val appContext = context.applicationContext
 
     /** Autentica e, se correr bem, guarda as credenciais cifradas. */
     suspend fun login(serverInput: String, username: String, password: String): AuthResult {
@@ -35,5 +38,11 @@ class AuthRepository(
     /** Volta a validar credenciais já guardadas (arranque da app). */
     suspend fun verify(credentials: Credentials): AuthResult = api.authenticate(credentials)
 
-    suspend fun logout() = withContext(Dispatchers.IO) { store.clear() }
+    suspend fun logout() {
+        withContext(Dispatchers.IO) {
+            store.clear()
+            // Apaga também os dados de canais guardados em cache
+            File(appContext.cacheDir, LIVE_CACHE_DIR).deleteRecursively()
+        }
+    }
 }

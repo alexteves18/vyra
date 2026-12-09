@@ -1,9 +1,14 @@
 package app.vyra.core.data.xtream
 
+import android.util.MalformedJsonException
 import app.vyra.core.data.model.AccountInfo
+import app.vyra.core.data.model.ApiResult
 import app.vyra.core.data.model.AuthError
 import app.vyra.core.data.model.AuthResult
 import app.vyra.core.data.model.Credentials
+import app.vyra.core.data.model.DataError
+import app.vyra.core.data.model.LiveCategory
+import app.vyra.core.data.model.LiveChannel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -64,6 +69,59 @@ class XtreamApi {
         }
     }
 
+    suspend fun liveCategories(credentials: Credentials): ApiResult<List<LiveCategory>> =
+        fetch(credentials, "get_live_categories", XtreamParsers::parseCategories)
+
+    suspend fun liveStreams(credentials: Credentials): ApiResult<List<LiveChannel>> =
+        fetch(credentials, "get_live_streams", XtreamParsers::parseChannels)
+
+    private suspend fun <T> fetch(
+        credentials: Credentials,
+        action: String,
+        parse: (InputStream) -> T,
+    ): ApiResult<T> = withContext(Dispatchers.IO) {
+        try {
+            val query = "username=${encode(credentials.username)}&password=${encode(credentials.password)}&action=$action"
+            val url = URL("${credentials.serverUrl}/player_api.php?$query")
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = LIST_READ_TIMEOUT_MS
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("Accept", "application/json")
+                connection.setRequestProperty("User-Agent", "Vyra/0.3")
+
+                val code = connection.responseCode
+                when {
+                    code == 401 || code == 403 -> ApiResult.Failure(DataError.Unauthorized)
+                    code == 404 -> ApiResult.Failure(DataError.NotFound)
+                    code in 301..308 -> ApiResult.Failure(DataError.Redirected)
+                    code in 500..599 -> ApiResult.Failure(DataError.ServerError)
+                    code != 200 -> ApiResult.Failure(DataError.UnexpectedResponse)
+                    else -> ApiResult.Success(parse(connection.inputStream))
+                }
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: UnknownHostException) {
+            ApiResult.Failure(DataError.ServerNotFound)
+        } catch (e: SocketTimeoutException) {
+            ApiResult.Failure(DataError.Timeout)
+        } catch (e: SSLException) {
+            ApiResult.Failure(DataError.Ssl)
+        } catch (e: MalformedURLException) {
+            ApiResult.Failure(DataError.UnexpectedResponse)
+        } catch (e: MalformedJsonException) {
+            ApiResult.Failure(DataError.UnexpectedResponse)
+        } catch (e: UnexpectedResponseException) {
+            ApiResult.Failure(DataError.UnexpectedResponse)
+        } catch (e: IllegalStateException) {
+            ApiResult.Failure(DataError.UnexpectedResponse)
+        } catch (e: IOException) {
+            ApiResult.Failure(DataError.Network)
+        }
+    }
+
     private fun parseLogin(body: String, fallbackUsername: String): AuthResult {
         val root = JSONObject(body)
         val user = root.optJSONObject("user_info")
@@ -117,6 +175,7 @@ class XtreamApi {
     private companion object {
         const val CONNECT_TIMEOUT_MS = 10_000
         const val READ_TIMEOUT_MS = 15_000
+        const val LIST_READ_TIMEOUT_MS = 60_000
         const val MAX_BODY_BYTES = 1_000_000
     }
 }

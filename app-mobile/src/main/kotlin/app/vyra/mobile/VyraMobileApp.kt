@@ -9,8 +9,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,12 +23,24 @@ import app.vyra.core.ui.components.PlaceholderScreen
 import app.vyra.core.ui.navigation.VyraDestination
 import app.vyra.core.ui.theme.VyraPalette
 import app.vyra.feature.auth.AccountScreen
+import app.vyra.feature.live.ChannelsMobileScreen
+import app.vyra.feature.live.FavoritesScreen
+import app.vyra.feature.live.LiveViewModel
+import app.vyra.feature.live.SearchScreen
 
 @Composable
 fun VyraMobileApp(account: AccountInfo?, onLogout: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // Partilhado entre todos os separadores (carrega os canais uma só vez)
+    val liveViewModel: LiveViewModel = viewModel()
+    LaunchedEffect(Unit) { liveViewModel.ensureLoaded() }
+    val logout: () -> Unit = {
+        liveViewModel.reset()
+        onLogout()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -64,19 +78,19 @@ fun VyraMobileApp(account: AccountInfo?, onLogout: () -> Unit) {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(VyraDestination.Inicio.route) {
-                PlaceholderScreen("Vyra", "Sessão iniciada. As categorias e os canais chegam na próxima etapa.")
+                PlaceholderScreen("Vyra", "Sessão iniciada. Escolhe Canais para começar.")
             }
             composable(VyraDestination.Canais.route) {
-                PlaceholderScreen("Canais", "Aqui vão aparecer as categorias e os canais.")
+                ChannelsMobileScreen(liveViewModel)
             }
             composable(VyraDestination.Pesquisa.route) {
-                PlaceholderScreen("Pesquisa", "Pesquisa de canais por nome.")
+                SearchScreen(liveViewModel)
             }
             composable(VyraDestination.Favoritos.route) {
-                PlaceholderScreen("Favoritos", "Os teus canais favoritos.")
+                FavoritesScreen(liveViewModel)
             }
             composable(VyraDestination.Definicoes.route) {
-                AccountScreen(account = account, onLogout = onLogout)
+                AccountScreen(account = account, onLogout = logout)
             }
         }
     }

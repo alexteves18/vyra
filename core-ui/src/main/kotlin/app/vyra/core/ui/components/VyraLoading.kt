@@ -14,13 +14,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.vyra.core.ui.theme.VyraPalette
 
-/** Ecrã de carregamento a toda a largura: símbolo Vyra + indicador. */
+/**
+ * Ecrã de carregamento: símbolo Vyra + indicador.
+ * withSystemBars = false quando já está dentro de um Scaffold (que trata das margens).
+ */
 @Composable
-fun VyraLoading(modifier: Modifier = Modifier) {
+fun VyraLoading(
+    modifier: Modifier = Modifier,
+    withSystemBars: Boolean = true,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .systemBarsPadding(),
+            .then(if (withSystemBars) Modifier.systemBarsPadding() else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
